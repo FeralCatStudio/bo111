@@ -22,7 +22,7 @@
 ## Important
 - Never publish your real bot token or commit it to GitHub.
 - The bot uses polling; run only one live instance of this bot at a time.
-- The current implementation has a math captcha, per-giveaway duplicate protection, manual winner drawing, and a public delivery-photo gallery.
+- The current implementation has a channel post button (“Участвовать”) that opens the bot with a giveaway-specific deep link, a math captcha, per-giveaway duplicate protection, manual winner drawing, and a public delivery-photo gallery.
 - It does not currently verify channel subscription.
 - A delivery is saved only when the admin sends a photo with the delivery flow.
 - Results are posted as a separate message in the channel; the original giveaway post is not edited.
