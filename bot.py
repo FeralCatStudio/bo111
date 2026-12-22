@@ -278,7 +278,7 @@ async def check_captcha(message: Message, state: FSMContext):
     await message.answer("🎉 <b>Готово!</b> Ты участвуешь в розыгрыше Miller Ton.", reply_markup=user_menu)
 
 
-# Admin: select a random winner and publish results to the channel.
+# Admin: select a random winner. The result is sent ONLY to the admin, never to the channel.
 @dp.message(F.text == "🏆 Подвести итоги")
 async def draw_winner(message: Message):
     if not is_admin(message):
@@ -286,7 +286,7 @@ async def draw_winner(message: Message):
 
     giveaway = active_giveaway()
     if not giveaway:
-        await message.answer("Нет активного розыгрыша.")
+        await message.answer("Нет активного розыгрыша.", reply_markup=admin_menu)
         return
 
     giveaway_id = giveaway[0]
@@ -307,23 +307,17 @@ async def draw_winner(message: Message):
         safe_name = (first_name or "Победитель").replace("<", "").replace(">", "")
         winner_link = f'<a href="tg://user?id={winner_id}">{safe_name}</a>'
 
-    results_text = (
-        "🏆 <b>ИТОГИ РОЗЫГРЫША MILLER TON</b>\n\n"
-        f"🎉 Победитель: {winner_link}\n\n"
-        "Поздравляем! Спасибо всем за участие ❤️"
-    )
+    # Завершаем розыгрыш. Никаких сообщений с результатами в канал не отправляем.
+    with connect_db() as db:
+        db.execute("UPDATE giveaways SET active=0 WHERE id=?", (giveaway_id,))
 
-    try:
-        await bot.send_message(CHANNEL_ID, results_text)
-        with connect_db() as db:
-            db.execute("UPDATE giveaways SET active=0 WHERE id=?", (giveaway_id,))
-        await message.answer(
-            f"✅ Итоги опубликованы!\nПобедитель: {winner_link}",
-            reply_markup=admin_menu,
-        )
-    except Exception:
-        logging.exception("Could not publish results")
-        await message.answer("❌ Не удалось опубликовать итоги. Проверь права бота в канале.")
+    await message.answer(
+        "🔒 <b>Итоги розыгрыша подведены.</b>\n\n"
+        f"🏆 Победитель: {winner_link}\n"
+        f"🆔 ID: <code>{winner_id}</code>\n\n"
+        "Эта информация отправлена только тебе. В канал результат не публиковался.",
+        reply_markup=admin_menu,
+    )
 
 
 # Admin: save a photo of a delivered prize for the public gallery.
