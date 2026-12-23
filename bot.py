@@ -311,13 +311,20 @@ async def draw_winner(message: Message):
     with connect_db() as db:
         db.execute("UPDATE giveaways SET active=0 WHERE id=?", (giveaway_id,))
 
-    await message.answer(
-        "🔒 <b>Итоги розыгрыша подведены.</b>\n\n"
-        f"🏆 Победитель: {winner_link}\n"
-        f"🆔 ID: <code>{winner_id}</code>\n\n"
-        "Эта информация отправлена только тебе. В канал результат не публиковался.",
+    # Результат отправляем строго в личный чат администратора.
+    # Если кнопку нажмут в группе, данные о победителе там не появятся.
+    await bot.send_message(
+        chat_id=ADMIN_ID,
+        text=(
+            "🔒 <b>Итоги розыгрыша подведены.</b>\\n\\n"
+            f"🏆 Победитель: {winner_link}\\n"
+            f"🆔 ID: <code>{winner_id}</code>\\n\\n"
+            "Результат виден только администратору."
+        ),
         reply_markup=admin_menu,
     )
+    if message.chat.id != ADMIN_ID:
+        await message.answer("✅ Итоги подведены. Результат отправлен администратору в личные сообщения.")
 
 
 # Admin: save a photo of a delivered prize for the public gallery.
